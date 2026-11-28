@@ -1,0 +1,36 @@
+name: Daily activity
+
+on:
+  schedule:
+    # 00:05 UTC = 07:05 WIB, setiap hari
+    - cron: "5 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  log-day:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Append today's entry
+        run: |
+          TODAY_WIB=$(TZ=Asia/Jakarta date +%Y-%m-%d)
+          if grep -q "^\- ${TODAY_WIB} " ACTIVITY.md; then
+            echo "Entry for ${TODAY_WIB} already exists, nothing to do."
+            echo "changed=false" >> "$GITHUB_ENV"
+          else
+            echo "- ${TODAY_WIB} — daily log." >> ACTIVITY.md
+            echo "changed=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Commit and push
+        if: env.changed == 'true'
+        run: |
+          git config user.name "lor4irdrop"
+          git config user.email "96700896+lor4irdrop@users.noreply.github.com"
+          git add ACTIVITY.md
+          git commit -m "daily log $(TZ=Asia/Jakarta date +%Y-%m-%d)"
+          git push
